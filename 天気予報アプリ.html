@@ -1,0 +1,135 @@
+
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <title>気象庁天気予報アプリ</title>
+    <style>
+        /* デザイン・フォントは変えず、色のみ「くすみレッド」に変更 */
+        body { 
+            font-family: sans-serif; 
+            max-width: 600px; 
+            margin: 20px auto; 
+            line-height: 1.6; 
+            color: #5e4a4a; /* 文字色を濃いめのくすみブラウンに */
+        }
+        .container { 
+            border: 2px solid #d4a5a5; /* くすみレッドの枠線 */
+            padding: 20px; 
+            border-radius: 8px; 
+            background-color: #fff9f9; /* ほんのりピンクがかった背景 */
+        }
+        h1 {
+            color: #b36b6b; /* タイトルをくすみレッドに */
+            text-align: center;
+        }
+        select { 
+            padding: 8px; 
+            width: 100%; 
+            margin-bottom: 20px; 
+            border: 1px solid #d4a5a5;
+            border-radius: 4px;
+            background-color: white;
+            color: #b36b6b;
+        }
+        .weather-info { 
+            background: #f4e7e7; /* 背景をくすみピンクに */
+            padding: 15px; 
+            border-radius: 5px; 
+        }
+        h2 {
+            color: #b36b6b;
+            border-bottom: 2px solid #d4a5a5;
+            display: inline-block;
+            padding-bottom: 5px;
+        }
+        .forecast-day { 
+            border-bottom: 1px solid #d4a5a5; 
+            padding: 10px 0; 
+        }
+        .forecast-day strong {
+            color: #c97c7c; /* 日付を明るめのくすみレッドに */
+        }
+        .loading { 
+            color: #b36b6b; 
+            font-style: italic; 
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>天気予報アプリ</h1>
+    
+    <label for="area-select">地域を選択してください：</label>
+    <select id="area-select">
+        <option value="">読み込み中...</option>
+    </select>
+
+    <div id="weather-display" class="weather-info">
+        <p>地域を選択すると予報が表示されます。</p>
+    </div>
+</div>
+
+<script>
+    const AREA_URL = "https://www.jma.go.jp/bosai/common/const/area.json";
+    const areaSelect = document.getElementById('area-select');
+    const weatherDisplay = document.getElementById('weather-display');
+
+    async function init() {
+        try {
+            const response = await fetch(AREA_URL);
+            const data = await response.json();
+            const offices = data.offices;
+
+            areaSelect.innerHTML = '<option value="">地域を選択してください</option>';
+            
+            for (const code in offices) {
+                const option = document.createElement('option');
+                option.value = code;
+                option.textContent = offices[code].name;
+                areaSelect.appendChild(option);
+            }
+        } catch (error) {
+            areaSelect.innerHTML = '<option>データの取得に失敗しました</option>';
+        }
+    }
+
+    async function getWeather(code) {
+        weatherDisplay.innerHTML = '<p class="loading">情報を取得中...</p>';
+        
+        try {
+            const response = await fetch(`https://www.jma.go.jp/bosai/forecast/data/forecast/${code}.json`);
+            const data = await response.json();
+
+            const timeSeries = data[0].timeSeries[0];
+            const areas = timeSeries.areas[0];
+
+            let html = `<h2>${areas.area.name} の予報</h2>`;
+            
+            areas.weathers.forEach((weather, index) => {
+                const date = new Date(timeSeries.timeDefines[index]).toLocaleDateString();
+                html += `
+                    <div class="forecast-day">
+                        <strong>${date}</strong><br>
+                        ${weather}
+                    </div>
+                `;
+            });
+
+            weatherDisplay.innerHTML = html;
+        } catch (error) {
+            weatherDisplay.innerHTML = '<p>天気情報の取得に失敗しました。</p>';
+        }
+    }
+
+    areaSelect.addEventListener('change', (e) => {
+        if (e.target.value) {
+            getWeather(e.target.value);
+        }
+    });
+
+    init();
+</script>
+</body>
+</html>
